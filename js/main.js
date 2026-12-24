@@ -56,34 +56,6 @@ function toggleFaq(btn) {
   }
 }
 
-// ─── Earnings calculator ─────────────────────────────────────
-const hSlider = document.getElementById('h-slider');
-const dSlider = document.getElementById('d-slider');
-
-function calcEarnings() {
-  if (!hSlider || !dSlider) return;
-  const hours = parseInt(hSlider.value);
-  const days = parseInt(dSlider.value);
-
-  document.getElementById('h-val').textContent = hours + 'h';
-  document.getElementById('d-val').textContent = days + 'j';
-
-  const tripsPerHour = 3.5;
-  const farePerTrip = 3500;
-  const driverCut = 0.85;
-  const daily = Math.round(hours * tripsPerHour * farePerTrip * driverCut);
-  const weekly = Math.round(daily * days);
-  const monthly = Math.round(weekly * 4.3);
-
-  document.getElementById('daily').textContent = '~' + daily.toLocaleString('fr-CI') + ' FCFA';
-  document.getElementById('weekly').textContent = '~' + weekly.toLocaleString('fr-CI') + ' FCFA';
-  document.getElementById('monthly').textContent = monthly.toLocaleString('fr-CI');
-}
-
-hSlider?.addEventListener('input', calcEarnings);
-dSlider?.addEventListener('input', calcEarnings);
-calcEarnings();
-
 // ─── Notification form ────────────────────────────────────────
 async function submitNotif() {
   const emailEl = document.getElementById('notif-email');
