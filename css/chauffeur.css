@@ -5,6 +5,8 @@
   display: flex; align-items: center; padding: 100px 0 80px;
 }
 .drv-hero-bg { position: absolute; inset: 0; pointer-events: none; }
+.drv-hero h1 { color: #fff; }
+.drv-offer-note { margin-top: 16px; max-width: 460px; font-size: .85rem; line-height: 1.5; color: rgba(255,255,255,.7); }
 .drv-hero-layout { display: grid; grid-template-columns: 1fr 420px; gap: 60px; align-items: center; position: relative; z-index: 1; }
 .drv-mini-stats { display: flex; gap: 32px; margin-top: 28px; flex-wrap: wrap; }
 .dms { display: flex; flex-direction: column; }
