@@ -52,7 +52,7 @@ all CRITICAL items are GREEN and all HIGH items have an accepted mitigation.
 | Fare estimate works for all 4 vehicle types | ☐ |
 | Book ride flow completes without crash | ☐ |
 | Wallet balance loads | ☐ |
-| Paystack top-up opens payment page | ☐ |
+| Wallet top-up works with each operator offered | ☐ |
 | Active trip tracking / driver location visible | ☐ |
 | Receipt shown after trip completes | ☐ |
 
