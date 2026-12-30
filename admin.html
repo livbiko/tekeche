@@ -171,6 +171,7 @@
     <div class="sidebar-logo">Tekeche <span>Administration</span></div>
     <nav class="nav">
       <button class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">📊</span> Tableau de bord</button>
+      <button class="nav-item" onclick="showPage('applications')"><span class="nav-icon">📝</span> Candidatures</button>
       <button class="nav-item" onclick="showPage('kyc')"><span class="nav-icon">🪪</span> Vérification KYC</button>
       <button class="nav-item" onclick="showPage('drivers')"><span class="nav-icon">🚗</span> Chauffeurs</button>
       <button class="nav-item" onclick="showPage('trips')"><span class="nav-icon">📍</span> Courses</button>
@@ -196,13 +197,29 @@
       </div>
     </div>
 
+    <!-- Applications -->
+    <div class="page" id="page-applications">
+      <div class="page-title">Candidatures</div>
+      <div class="page-sub">Inscriptions envoyées depuis tekeche.com et 225woyo.com. Le compte chauffeur s'ouvre seulement après votre accord.</div>
+      <div class="filter-row">
+        <button class="filter-btn active" onclick="setAppFilter('submitted',this)">À vérifier</button>
+        <button class="filter-btn" onclick="setAppFilter('approved',this)">Approuvées</button>
+        <button class="filter-btn" onclick="setAppFilter('rejected',this)">Refusées</button>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Candidat</th><th>Véhicule</th><th>Documents</th><th>Reçue</th><th>Décision</th></tr></thead>
+        <tbody id="applications-body"></tbody></table>
+      </div>
+      <div id="applications-pagination" class="pagination"></div>
+    </div>
+
     <!-- KYC -->
     <div class="page" id="page-kyc">
       <div class="page-title">Vérification KYC</div>
       <div class="page-sub">Examinez et approuvez les dossiers chauffeurs</div>
       <div class="filter-row">
-        <button class="filter-btn active" onclick="setKycFilter('verified',this)">En attente</button>
-        <button class="filter-btn" onclick="setKycFilter('pending',this)">Soumis</button>
+        <button class="filter-btn active" onclick="setKycFilter('pending',this)">En attente</button>
+        <button class="filter-btn" onclick="setKycFilter('verified',this)">Vérifiés, à approuver</button>
         <button class="filter-btn" onclick="setKycFilter('approved',this)">Approuvés</button>
         <button class="filter-btn" onclick="setKycFilter('rejected',this)">Refusés</button>
         <button class="filter-btn" onclick="setKycFilter('all',this)">Tous</button>
@@ -321,7 +338,7 @@
 
 <div class="modal-overlay" id="modal-reject">
   <div class="modal" style="max-width:380px">
-    <div class="modal-title">Motif du refus KYC</div>
+    <div class="modal-title">Motif du refus</div>
     <div class="form-group"><label>Raison</label>
       <select id="reject-reason">
         <option value="">Sélectionner un motif</option>
@@ -330,6 +347,7 @@
         <option>Document non conforme</option>
         <option>Identité non vérifiable</option>
         <option>Photo de véhicule insuffisante</option>
+        <option>Dossier incomplet</option>
       </select>
     </div>
     <div class="modal-footer">
@@ -346,7 +364,10 @@
 const API = 'https://api.tekeche.com/api';
 let token = localStorage.getItem('tk_admin_token');
 let rejectDriverId = null;
-let kycFilter = 'verified';
+let rejectApplicationId = null;
+let appFilter = 'submitted';
+let appPage = 1;
+let kycFilter = 'pending';
 let driverFilter = 'all';
 let tripFilter = '';
 let driverPage = 1;
@@ -354,7 +375,7 @@ let tripPage = 1;
 let sosAlerts = [];
 let sosUnread = 0;
 
-const DOC_LABELS = { national_id_front:'CNI recto', national_id_back:'CNI verso', drivers_license:'Permis', vehicle_photo:'Véhicule', selfie:'Selfie' };
+const DOC_LABELS = { national_id_front:'CNI recto', national_id_back:'CNI verso', drivers_license:'Permis', vehicle_photo:'Véhicule', selfie:'Selfie', vehicle_registration:'Carte grise', vehicle_insurance:'Assurance', vehicle_roadworthiness:'Visite technique', criminal_record:'Casier judiciaire' };
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 async function sendOTP() {
@@ -406,6 +427,7 @@ function showPage(name) {
     if (n.getAttribute('onclick')?.includes("'"+name+"'")) n.classList.add('active');
   });
   if (name==='dashboard') loadDashboard();
+  if (name==='applications') loadApplications();
   if (name==='kyc') loadKyc();
   if (name==='drivers') loadDrivers();
   if (name==='trips') loadTrips();
@@ -467,7 +489,7 @@ async function loadDashboard() {
         <div class="stat-value">${value}</div>
         <div class="stat-label">${label}</div>
       </div>`).join('');
-  } catch(e){ $('stats-grid').innerHTML = `<div class="text-muted">${e.message}</div>`; }
+  } catch(e){ $('stats-grid').innerHTML = `<div class="text-muted">${esc(e.message)}</div>`; }
   loadRecentTrips();
 }
 async function loadRecentTrips() {
@@ -477,13 +499,73 @@ async function loadRecentTrips() {
     const r = await req('GET','/admin/trips?page=1');
     body.innerHTML = r.trips.length ? r.trips.slice(0,8).map(t => `
       <tr>
-        <td>${t.passenger?.name||t.passenger?.phone||'—'}</td>
-        <td>${t.driver?.name||'—'}</td>
+        <td>${esc(t.passenger?.name||t.passenger?.phone||'—')}</td>
+        <td>${esc(t.driver?.name||'—')}</td>
         <td style="color:var(--orange);font-weight:700">${(t.finalFare||t.estimatedFare||0).toLocaleString('fr-CI')} F</td>
         <td><span class="badge badge-${t.status}">${tLabel(t.status)}</span></td>
         <td class="text-muted">${fmtDate(t.createdAt)}</td>
       </tr>`).join('') : '<tr class="empty-row"><td colspan="5">Aucune course.</td></tr>';
-  } catch(e){ body.innerHTML=`<tr class="empty-row"><td colspan="5">${e.message}</td></tr>`; }
+  } catch(e){ body.innerHTML=`<tr class="empty-row"><td colspan="5">${esc(e.message)}</td></tr>`; }
+}
+
+// ── Applications ──────────────────────────────────────────────────────────────
+function setAppFilter(f, btn) {
+  appFilter = f; appPage = 1;
+  document.querySelectorAll('#page-applications .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadApplications();
+}
+async function loadApplications() {
+  const body = $('applications-body');
+  body.innerHTML = '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:20px">Chargement…</td></tr>';
+  try {
+    const r = await req('GET',`/admin/driver-applications?status=${appFilter}&page=${appPage}`);
+    body.innerHTML = r.applications.length ? r.applications.map(a => {
+      const docs = a.documents.map(d =>
+        `<button class="btn btn-ghost btn-sm" onclick="openDoc('/admin/driver-applications/${a._id}/documents/${esc(d.type)}')">${esc(d.label)}</button>`).join('');
+      const missing = a.missing.length && a.status!=='rejected' ? `<div class="text-sm" style="color:var(--red);margin-top:6px">Manquants : ${esc(a.missing.join(', '))}</div>` : '';
+      const decision = a.status==='submitted'
+        ? `<div class="flex">${a.missing.length ? '' : `<button class="btn btn-green btn-sm" onclick="approveApplication('${a._id}',this)">Approuver</button>`}
+           <button class="btn btn-red btn-sm" onclick="openRejectApplication('${a._id}')">Refuser</button></div>`
+        : `<span class="badge badge-${a.status}">${a.status==='approved'?'Approuvée':'Refusée'}</span><br><span class="text-muted text-sm">${fmtDate(a.decidedAt)}${a.rejectReason?' · '+esc(a.rejectReason):''}</span>`;
+      return `<tr>
+        <td><b>${esc(a.firstName)} ${esc(a.lastName)}</b> <span class="text-muted text-sm">${a.brand==='woyo'?'Woyo':'Tekeche'}</span><br>
+          <span class="text-muted text-sm">${esc(a.phone)}<br>${esc(a.email||'pas d\'email')}<br>${esc(a.commune)}</span></td>
+        <td class="text-sm text-muted">${esc(a.vehicleType)}${a.vehicleModel?' · '+esc(a.vehicleModel):''}<br>${esc(a.vehiclePlate||'—')}<br>Permis : ${a.driversLicenseExpiry?new Date(a.driversLicenseExpiry).toLocaleDateString('fr-FR',{timeZone:'UTC'}):'—'}</td>
+        <td><div style="display:flex;flex-wrap:wrap;gap:6px;max-width:380px">${docs}</div>${missing}</td>
+        <td class="text-muted text-sm">${fmtDate(a.submittedAt||a.createdAt)}</td>
+        <td>${decision}</td>
+      </tr>`;
+    }).join('') : '<tr class="empty-row"><td colspan="5">Aucune candidature.</td></tr>';
+    renderPagination('applications-pagination', r.page, r.pages, p => { appPage=p; loadApplications(); });
+  } catch(e){ body.innerHTML=`<tr class="empty-row"><td colspan="5">${esc(e.message)}</td></tr>`; }
+}
+const told = emailed => emailed ? 'Email envoyé.' : 'Pas d\'email envoyé : appelez le candidat.';
+async function approveApplication(id, btn) {
+  if (!confirm('Avez-vous vérifié tous les documents ? Le compte chauffeur sera activé.')) return;
+  btn.disabled=true;
+  try {
+    const r = await req('POST',`/admin/driver-applications/${id}/approve`);
+    toast(`Compte activé ✓ ${told(r.emailed)}`,'success');
+    loadApplications();
+  } catch(e){ toast(e.message,'error'); btn.disabled=false; }
+}
+function openRejectApplication(id) { rejectApplicationId=id; rejectDriverId=null; $('reject-reason').value=''; openModal('modal-reject'); }
+
+// Documents need the administrator's sign-in, so they are fetched, not linked.
+async function docBlob(path) {
+  const res = await fetch(API.replace(/\/api$/,'')+path, {headers:{Authorization:`Bearer ${token}`}});
+  if (!res.ok) throw new Error('Document introuvable.');
+  return res.blob();
+}
+async function openDoc(path) {
+  const tab = window.open('', '_blank');   // opened now: later, the browser would block it
+  try {
+    const blob = await docBlob(path.startsWith('/admin/') ? '/api'+path : path);
+    const link = URL.createObjectURL(blob);
+    if (blob.type==='application/pdf') { if (tab) tab.location=link; else location.href=link; }
+    else { if (tab) tab.close(); openLb(link); }
+  } catch(e){ if (tab) tab.close(); toast(e.message,'error'); }
 }
 
 // ── KYC ───────────────────────────────────────────────────────────────────────
@@ -501,17 +583,13 @@ async function loadKyc() {
     const r = await req('GET','/admin/drivers'+qs);
     body.innerHTML = r.drivers.length ? r.drivers.map(d => {
       const docs = (d.kycDocuments||[]);
-      const thumbs = ['national_id_front','drivers_license','vehicle_photo'].map(type => {
-        const doc = docs.find(x=>x.type===type);
-        return doc
-          ? `<img class="doc-thumb" src="https://api.tekeche.com${doc.url}" title="${DOC_LABELS[type]}" onclick="openLb('https://api.tekeche.com${doc.url}')" loading="lazy">`
-          : `<div class="doc-thumb-empty" title="${DOC_LABELS[type]}">📄</div>`;
-      }).join('');
+      const thumbs = docs.filter(x => /^\/uploads\/kyc\/[\w.-]+$/.test(x.url||'')).map(x =>
+        `<button class="btn btn-ghost btn-sm" onclick="openDoc('${x.url}')">${esc(DOC_LABELS[x.type]||x.type)}</button>`).join('') || '<span class="text-muted text-sm">Aucun</span>';
       const canAction = d.kycStatus==='verified'||d.kycStatus==='pending';
       return `<tr>
-        <td><b>${d.name}</b><br><span class="text-muted text-sm">${d.phone}</span></td>
-        <td class="text-sm text-muted">${d.vehicleType} · ${d.vehiclePlate}</td>
-        <td><div class="doc-thumbs">${thumbs}</div></td>
+        <td><b>${esc(d.name)}</b><br><span class="text-muted text-sm">${esc(d.phone)}</span></td>
+        <td class="text-sm text-muted">${esc(d.vehicleType)} · ${esc(d.vehiclePlate)}</td>
+        <td><div class="doc-thumbs" style="flex-wrap:wrap;max-width:380px">${thumbs}</div></td>
         <td><span class="badge badge-${d.kycStatus}">${kycLabel(d.kycStatus)}</span></td>
         <td>
           <div class="flex">
@@ -521,7 +599,7 @@ async function loadKyc() {
         </td>
       </tr>`;
     }).join('') : '<tr class="empty-row"><td colspan="5">Aucun chauffeur.</td></tr>';
-  } catch(e){ body.innerHTML=`<tr class="empty-row"><td colspan="5">${e.message}</td></tr>`; }
+  } catch(e){ body.innerHTML=`<tr class="empty-row"><td colspan="5">${esc(e.message)}</td></tr>`; }
 }
 async function approveKyc(id, btn) {
   btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
@@ -531,9 +609,19 @@ async function approveKyc(id, btn) {
     loadKyc();
   } catch(e){ toast(e.message,'error'); btn.disabled=false; btn.textContent='✓'; }
 }
-function openReject(id) { rejectDriverId=id; openModal('modal-reject'); }
+function openReject(id) { rejectDriverId=id; rejectApplicationId=null; openModal('modal-reject'); }
 async function confirmReject() {
   const reason = $('reject-reason').value;
+  if (rejectApplicationId) {
+    if (!reason) return toast('Choisissez un motif.','error');
+    try {
+      const r = await req('POST',`/admin/driver-applications/${rejectApplicationId}/reject`,{reason});
+      toast(`Candidature refusée. ${told(r.emailed)}`,'success');
+      closeModal('modal-reject');
+      loadApplications();
+    } catch(e){ toast(e.message,'error'); }
+    return;
+  }
   if (!rejectDriverId) return;
   try {
     await req('PATCH',`/admin/drivers/${rejectDriverId}/kyc`,{kycStatus:'rejected',reason});
@@ -558,21 +646,21 @@ async function loadDrivers() {
     const r = await req('GET','/admin/drivers'+qs);
     body.innerHTML = r.drivers.length ? r.drivers.map(d => `
       <tr>
-        <td><b>${d.name}</b></td>
-        <td>${d.phone}</td>
-        <td class="text-sm">${d.vehicleType} · ${d.vehiclePlate}</td>
+        <td><b>${esc(d.name)}</b></td>
+        <td>${esc(d.phone)}</td>
+        <td class="text-sm">${esc(d.vehicleType)} · ${esc(d.vehiclePlate)}</td>
         <td>⭐ ${d.rating||5}</td>
         <td>${d.totalTrips||0}</td>
         <td><span class="badge badge-${d.isOnline?'online':'offline'}">${d.isOnline?'En ligne':'Hors ligne'}</span></td>
         <td><span class="badge badge-${d.kycStatus}">${kycLabel(d.kycStatus)}</span></td>
         <td>
           <div class="flex">
-            <button class="btn btn-${d.isActive?'red':'green'} btn-sm" onclick="toggleDriver('${d._id}','${d.name}',${d.isActive},this)">${d.isActive?'Désactiver':'Activer'}</button>
+            <button class="btn btn-${d.isActive?'red':'green'} btn-sm" data-name="${esc(d.name)}" onclick="toggleDriver('${d._id}',this.dataset.name,${d.isActive},this)">${d.isActive?'Désactiver':'Activer'}</button>
           </div>
         </td>
       </tr>`).join('') : '<tr class="empty-row"><td colspan="8">Aucun chauffeur.</td></tr>';
     renderPagination('drivers-pagination', r.page, r.pages, p => { driverPage=p; loadDrivers(); });
-  } catch(e){ body.innerHTML=`<tr class="empty-row"><td colspan="8">${e.message}</td></tr>`; }
+  } catch(e){ body.innerHTML=`<tr class="empty-row"><td colspan="8">${esc(e.message)}</td></tr>`; }
 }
 async function toggleDriver(id, name, isActive, btn) {
   if (!confirm(`${isActive?'Désactiver':'Activer'} ${name} ?`)) return;
@@ -615,16 +703,16 @@ async function loadTrips() {
     const r = await req('GET','/admin/trips'+qs);
     body.innerHTML = r.trips.length ? r.trips.map(t => `
       <tr>
-        <td>${t.passenger?.name||t.passenger?.phone||'—'}</td>
-        <td>${t.driver?.name||'—'}<br><span class="text-muted text-sm">${t.driver?.vehiclePlate||''}</span></td>
-        <td class="text-sm text-muted" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.pickup?.address||'—'}</td>
-        <td class="text-sm text-muted" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.dropoff?.address||'—'}</td>
+        <td>${esc(t.passenger?.name||t.passenger?.phone||'—')}</td>
+        <td>${esc(t.driver?.name||'—')}<br><span class="text-muted text-sm">${t.driver?.vehiclePlate||''}</span></td>
+        <td class="text-sm text-muted" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.pickup?.address||'—')}</td>
+        <td class="text-sm text-muted" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.dropoff?.address||'—')}</td>
         <td style="color:var(--orange);font-weight:700">${(t.finalFare||t.estimatedFare||0).toLocaleString('fr-CI')} F</td>
         <td><span class="badge badge-${t.status}">${tLabel(t.status)}</span></td>
         <td class="text-muted text-sm">${fmtDate(t.createdAt)}</td>
       </tr>`).join('') : '<tr class="empty-row"><td colspan="7">Aucune course.</td></tr>';
     renderPagination('trips-pagination', r.page, r.pages, p => { tripPage=p; loadTrips(); });
-  } catch(e){ body.innerHTML=`<tr class="empty-row"><td colspan="7">${e.message}</td></tr>`; }
+  } catch(e){ body.innerHTML=`<tr class="empty-row"><td colspan="7">${esc(e.message)}</td></tr>`; }
 }
 
 // ── Promos ────────────────────────────────────────────────────────────────────
@@ -643,7 +731,7 @@ async function loadPromos() {
         <td><span class="badge badge-${p.isActive?'active':'inactive'}">${p.isActive?'Actif':'Inactif'}</span></td>
         <td>${p.isActive ? `<button class="btn btn-red btn-sm" onclick="deactivatePromo('${p._id}',this)">Désactiver</button>` : '—'}</td>
       </tr>`).join('') : '<tr class="empty-row"><td colspan="7">Aucun code promo.</td></tr>';
-  } catch(e){ body.innerHTML=`<tr class="empty-row"><td colspan="7">${e.message}</td></tr>`; }
+  } catch(e){ body.innerHTML=`<tr class="empty-row"><td colspan="7">${esc(e.message)}</td></tr>`; }
 }
 async function savePromo() {
   setBtnLoading('save-promo-btn', true);
@@ -690,6 +778,8 @@ async function req(method, path, body, auth=true) {
   return data;
 }
 const $ = id => document.getElementById(id);
+// Names, plates… come from public forms: shown as text, never as page code.
+const esc = s => String(s ?? '').replace(/[&<>"'`]/g, c => `&#${c.charCodeAt(0)};`);
 const v = id => $(id)?.value?.trim()||'';
 function setErr(id,msg){ const el=$(id); el.textContent=msg; }
 function openModal(id){ $(id).classList.add('open'); }
@@ -715,7 +805,7 @@ function fmtDate(iso) {
   if (diff<86400) return `Il y a ${Math.floor(diff/3600)} h`;
   return d.toLocaleDateString('fr-CI',{day:'numeric',month:'short',year:'numeric'});
 }
-function kycLabel(s){ return {pending:'En attente',verified:'Soumis',approved:'Approuvé',rejected:'Refusé'}[s]||s; }
+function kycLabel(s){ return {pending:'En attente',verified:'À approuver',approved:'Approuvé',rejected:'Refusé'}[s]||s; }
 function tLabel(s){ return {searching:'Recherche',accepted:'Acceptée',driver_arriving:'En route',in_progress:'En cours',completed:'Terminée',cancelled:'Annulée'}[s]||s; }
 function renderPagination(containerId, current, total, onClick) {
   const c=$(containerId);
