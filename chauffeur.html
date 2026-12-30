@@ -227,27 +227,27 @@
           <div class="form-row">
             <div class="form-group">
               <label>Prénom *</label>
-              <input type="text" placeholder="Kouassi" required>
+              <input type="text" name="firstName" autocomplete="given-name" maxlength="64" placeholder="Kouassi" required>
             </div>
             <div class="form-group">
               <label>Nom *</label>
-              <input type="text" placeholder="Théodore" required>
+              <input type="text" name="lastName" autocomplete="family-name" maxlength="64" placeholder="Théodore" required>
             </div>
           </div>
           <div class="form-group">
             <label>Numéro de téléphone *</label>
             <div class="phone-input-wrap">
               <span class="phone-prefix">🇨🇮 +225</span>
-              <input type="tel" placeholder="07 12 34 56 78" required>
+              <input type="tel" name="phone" autocomplete="tel-national" placeholder="07 12 34 56 78" required>
             </div>
           </div>
           <div class="form-group">
             <label>Email</label>
-            <input type="email" placeholder="votre@email.com">
+            <input type="email" name="email" autocomplete="email" maxlength="254" placeholder="votre@email.com">
           </div>
           <div class="form-group">
             <label>Commune de résidence *</label>
-            <select required>
+            <select name="commune" required>
               <option value="">Sélectionnez votre commune</option>
               <option>Cocody</option><option>Plateau</option><option>Marcory</option>
               <option>Adjamé</option><option>Yopougon</option><option>Treichville</option>
@@ -257,17 +257,17 @@
           </div>
           <div class="form-group">
             <label>Type de véhicule *</label>
-            <select required>
+            <select name="vehicleType" required>
               <option value="">Type de votre véhicule</option>
-              <option>Voiture standard (IvoireGo)</option>
-              <option>Berline premium (IvoireComfort)</option>
-              <option>Minivan 7 places (IvoireXL)</option>
-              <option>Moto (MotoRapide)</option>
+              <option value="standard">Voiture standard (IvoireGo)</option>
+              <option value="comfort">Berline premium (IvoireComfort)</option>
+              <option value="xl">Minivan 7 places (IvoireXL)</option>
+              <option value="moto">Moto (MotoRapide)</option>
             </select>
           </div>
           <div class="form-group">
             <label>Marque et modèle du véhicule</label>
-            <input type="text" placeholder="ex: Toyota Corolla 2018">
+            <input type="text" name="vehicleModel" maxlength="100" placeholder="ex: Toyota Corolla 2018">
           </div>
           <div class="form-check">
             <input type="checkbox" id="cgv" required>
@@ -276,7 +276,8 @@
           <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:16px;">
             Soumettre ma candidature →
           </button>
-          <div class="form-success" id="form-success">
+          <div class="form-error" id="form-error" role="alert"></div>
+          <div class="form-success" id="form-success" role="status">
             🎉 Merci ! Notre équipe vous contactera dans les 24 heures.
           </div>
         </form>
@@ -329,11 +330,41 @@
 
   <script src="js/main.js"></script>
   <script>
-    function submitDriverForm(e) {
+    async function submitDriverForm(e) {
       e.preventDefault();
-      document.getElementById('form-success').style.display = 'block';
-      e.target.querySelector('button[type=submit]').disabled = true;
-      e.target.querySelector('button[type=submit]').textContent = '✅ Candidature envoyée !';
+      const form = e.target;
+      const button = form.querySelector('button[type=submit]');
+      const error = document.getElementById('form-error');
+      const label = button.textContent;
+      const data = Object.fromEntries(new FormData(form));
+      data.consent = document.getElementById('cgv').checked;
+      const show = (text) => { error.textContent = text; error.style.display = 'block'; };
+
+      error.style.display = 'none';
+      if (!/^((\+|00)?225)?\d{10}$/.test(data.phone.replace(/[\s.()-]/g, ''))) {
+        return show('⚠️ Entrez un numéro à 10 chiffres, par exemple 07 12 34 56 78.');
+      }
+      button.disabled = true;
+      button.textContent = 'Envoi en cours…';
+      try {
+        const res = await fetch('https://api.tekeche.com/api/notify/driver-application', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        if (!res.ok) {
+          const reply = await res.json().catch(() => ({}));
+          const known = [400, 429].includes(res.status) && reply.message;
+          throw new Error(known || '');
+        }
+        document.getElementById('form-success').style.display = 'block';
+        button.textContent = '✅ Candidature envoyée !';
+      } catch (err) {
+        const reason = err instanceof TypeError ? '' : err.message;
+        show(`⚠️ Candidature non envoyée. ${reason || 'Réessayez dans quelques minutes.'} Vous pouvez aussi écrire à support@livbiko.com.`);
+        button.disabled = false;
+        button.textContent = label;
+      }
     }
   </script>
 </body>
