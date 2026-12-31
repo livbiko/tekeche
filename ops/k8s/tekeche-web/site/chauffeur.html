@@ -88,7 +88,7 @@
         <div class="req-card">
           <div class="req-icon">🪪</div>
           <h3>Carte d'identité valide</h3>
-          <p>CNI, passeport ou titre de séjour en cours de validité. La vérification est effectuée par notre système KYC en moins de 5 minutes.</p>
+          <p>CNI, passeport ou titre de séjour en cours de validité. Elle est vérifiée par notre équipe.</p>
         </div>
         <div class="req-card">
           <div class="req-icon">🚗</div>
@@ -130,27 +130,24 @@
         <div class="proc-card">
           <div class="proc-num">01</div>
           <div class="proc-icon">📱</div>
-          <h3>Téléchargez l'app chauffeur</h3>
-          <p>Téléchargez l'application Tekeche Chauffeur sur Android ou iOS. Créez votre compte avec votre numéro de téléphone.</p>
-          <a href="https://play.google.com/store/apps/details?id=com.tekechedrivefr.app" target="_blank" rel="noopener" style="display:inline-block;margin-top:12px;">
-            <img src="https://play.google.com/intl/en_us/badges/static/images/badges/fr_badge_web_generic.png" alt="Disponible sur Google Play" height="48">
-          </a>
+          <h3>Remplissez le formulaire</h3>
+          <p>Indiquez vos coordonnées et votre véhicule dans le formulaire ci-dessous.</p>
           <div class="proc-time">⏱ 5 minutes</div>
         </div>
         <div class="proc-arrow">→</div>
         <div class="proc-card">
           <div class="proc-num">02</div>
           <div class="proc-icon">📷</div>
-          <h3>Soumettez vos documents</h3>
-          <p>Prenez en photo vos documents directement dans l'app. Notre IA vérifie l'authenticité en temps réel.</p>
+          <h3>Joignez vos documents</h3>
+          <p>Ajoutez les photos ou PDF de vos documents dans le même formulaire, puis envoyez votre dossier.</p>
           <div class="proc-time">⏱ 15 minutes</div>
         </div>
         <div class="proc-arrow">→</div>
         <div class="proc-card">
           <div class="proc-num">03</div>
           <div class="proc-icon">✅</div>
-          <h3>Vérification KYC</h3>
-          <p>Votre identité est vérifiée par biométrie (selfie + pièce d'identité). Résultat en moins de 48h ouvrées.</p>
+          <h3>Vérification par notre équipe</h3>
+          <p>Notre équipe vérifie vos documents, puis active votre compte et vous prévient par email ou téléphone.</p>
           <div class="proc-time">⏱ Moins de 48h</div>
         </div>
         <div class="proc-arrow">→</div>
@@ -158,7 +155,10 @@
           <div class="proc-num">04</div>
           <div class="proc-icon">🚀</div>
           <h3>Commencez à conduire !</h3>
-          <p>Compte activé ! Passez en ligne, acceptez vos premières courses et recevez votre paiement dès le soir.</p>
+          <p>Compte activé ! Téléchargez l'application, passez en ligne, acceptez vos premières courses et recevez votre paiement dès le soir.</p>
+          <a href="https://play.google.com/store/apps/details?id=com.tekechedrivefr.app" target="_blank" rel="noopener" style="display:inline-block;margin-top:12px;">
+            <img src="https://play.google.com/intl/en_us/badges/static/images/badges/fr_badge_web_generic.png" alt="Disponible sur Google Play" height="48">
+          </a>
           <div class="proc-time">⏱ Immédiat</div>
         </div>
       </div>
@@ -214,7 +214,7 @@
         <div class="drv-form-text">
           <div class="sec-label light">Inscription gratuite</div>
           <h2 class="light">Prêt à commencer ?</h2>
-          <p class="light-p">Remplissez ce formulaire et notre équipe vous contactera dans les 24 heures pour finaliser votre inscription.</p>
+          <p class="light-p">Remplissez ce formulaire et joignez vos documents. Notre équipe les vérifie, puis active votre compte chauffeur.</p>
           <div class="form-benefits">
             <div>✓ Inscription 100% gratuite</div>
             <div>✓ Réponse sous 24h</div>
@@ -222,7 +222,7 @@
             <div>✓ Paiement dès le premier jour</div>
           </div>
         </div>
-        <form class="drv-form" id="driver-form" onsubmit="submitDriverForm(event)">
+        <form class="drv-form" id="driver-form">
           <h3>Formulaire d'inscription chauffeur</h3>
           <div class="form-row">
             <div class="form-group">
@@ -269,6 +269,21 @@
             <label>Marque et modèle du véhicule</label>
             <input type="text" name="vehicleModel" maxlength="100" placeholder="ex: Toyota Corolla 2018">
           </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="vehicle-plate">Plaque d'immatriculation *</label>
+              <input type="text" id="vehicle-plate" name="vehiclePlate" maxlength="20" autocapitalize="characters" placeholder="ex: AB-123-CD" required>
+            </div>
+            <div class="form-group">
+              <label for="license-expiry">Fin de validité du permis *</label>
+              <input type="date" id="license-expiry" name="driversLicenseExpiry" required>
+            </div>
+          </div>
+          <fieldset class="doc-fields">
+            <legend>Vos documents</legend>
+            <p>Photo nette (JPEG, PNG, WebP) ou PDF, 8 Mo maximum par document. Seule notre équipe de vérification peut les voir.</p>
+            <div id="doc-list"></div>
+          </fieldset>
           <div class="form-check">
             <input type="checkbox" id="cgv" required>
             <label for="cgv">J'accepte les <a href="cgu.html">conditions générales d'utilisation</a> et la <a href="confidentialite.html">politique de confidentialité</a> d'Tekeche.</label>
@@ -278,7 +293,7 @@
           </button>
           <div class="form-error" id="form-error" role="alert"></div>
           <div class="form-success" id="form-success" role="status">
-            🎉 Merci ! Notre équipe vous contactera dans les 24 heures.
+            🎉 Merci ! Notre équipe vérifie vos documents et vous répond dans les 24 heures. Votre compte chauffeur sera activé après son accord.
           </div>
         </form>
       </div>
@@ -329,43 +344,6 @@
   </footer>
 
   <script src="js/main.js"></script>
-  <script>
-    async function submitDriverForm(e) {
-      e.preventDefault();
-      const form = e.target;
-      const button = form.querySelector('button[type=submit]');
-      const error = document.getElementById('form-error');
-      const label = button.textContent;
-      const data = Object.fromEntries(new FormData(form));
-      data.consent = document.getElementById('cgv').checked;
-      const show = (text) => { error.textContent = text; error.style.display = 'block'; };
-
-      error.style.display = 'none';
-      if (!/^((\+|00)?225)?\d{10}$/.test(data.phone.replace(/[\s.()-]/g, ''))) {
-        return show('⚠️ Entrez un numéro à 10 chiffres, par exemple 07 12 34 56 78.');
-      }
-      button.disabled = true;
-      button.textContent = 'Envoi en cours…';
-      try {
-        const res = await fetch('https://api.tekeche.com/api/notify/driver-application', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data),
-        });
-        if (!res.ok) {
-          const reply = await res.json().catch(() => ({}));
-          const known = [400, 429].includes(res.status) && reply.message;
-          throw new Error(known || '');
-        }
-        document.getElementById('form-success').style.display = 'block';
-        button.textContent = '✅ Candidature envoyée !';
-      } catch (err) {
-        const reason = err instanceof TypeError ? '' : err.message;
-        show(`⚠️ Candidature non envoyée. ${reason || 'Réessayez dans quelques minutes.'} Vous pouvez aussi écrire à support@livbiko.com.`);
-        button.disabled = false;
-        button.textContent = label;
-      }
-    }
-  </script>
+    <script src="js/driver-registration.js"></script>
 </body>
 </html>
